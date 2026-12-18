@@ -104,19 +104,25 @@
     },
     applyGeo(g) { W = g.W; D = g.D; WH = g.WH; MAXH = g.MAXH; BW = g.BW; },
 
-    /* vista fixa (sem girar): ao redimensionar, refaz a cena se o tamanho mudou de verdade */
+    /* vista fixa (sem girar). Acompanha a largura do PRÓPRIO cartão (e não só a janela): abrir ou recolher
+       o menu lateral muda o cartão sem disparar "resize" da janela, e o gráfico ficava cortado.
+       Enquanto a largura muda, encolhe na hora (sem cortar); ao parar, refaz a cena no tamanho certo. */
     bind() {
       const self = this; let t;
-      const fn = () => {
+      const ro = new ResizeObserver(() => {
+        if (!self.scene || !self.stage) return;
+        const sw = self.scene.clientWidth, need = (W + 36) * self.geo.f;
+        if (sw < need - 1) self.stage.style.setProperty('--fit', (self.geo.f * sw / need).toFixed(3));
         clearTimeout(t);
         t = setTimeout(() => {
           if (!self.scene) return;
           const g = self.calc();
           if (Math.abs(g.W - W) > 24 || Math.abs(g.f - self.geo.f) > .02) self.init(self.scene, self.stats, self.data);
-        }, 160);
-      };
-      window.addEventListener('resize', fn);
-      self.off.push(() => { clearTimeout(t); window.removeEventListener('resize', fn); });
+          else self.stage.style.setProperty('--fit', self.geo.f.toFixed(3));
+        }, 140);
+      });
+      ro.observe(self.scene);
+      self.off.push(() => { clearTimeout(t); ro.disconnect(); });
     },
 
     loop() {
