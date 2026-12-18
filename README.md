@@ -170,6 +170,7 @@ Está em [`js/hero3d.js`](js/hero3d.js) e usa **só CSS 3D** (sem WebGL nem Thre
 - O título e a explicação ficam **fora** do painel 3D, como cabeçalho normal.
 - Os rótulos de valor e de mês são "placas" que ficam sempre de frente para quem olha.
 - A vista é **fixa e reta** (sem girar), inclinada só o suficiente para o 3D ficar evidente. O gráfico cresce com a largura do cartão (até 1300 px).
+  No celular (até 720 px) o piso fica mais estreito e a escala maior, com barras mais altas, em vez de só encolher o gráfico.
 - Ao passar o mouse (ou tocar) numa barra aparece o valor; os botões **Receita / EBITDA / Lucro líquido** trocam a métrica e as barras animam até a nova altura.
 - **Animação leve:** a altura das barras é animada por `transform: translateZ() scale3d()` com transição CSS, que roda na placa de vídeo, em vez de recalcular a altura a cada quadro em JavaScript.
 
@@ -202,9 +203,12 @@ Para trocar a paleta, edite as variáveis no início de [`css/style.css`](css/st
 ## 7. Menu lateral
 
 - **Pílula de destaque** que desliza entre os itens com efeito elástico.
-- **Recolhe** para uma barra só de ícones (com nome ao passar o mouse); o estado fica salvo no navegador.
+- **Recolhe** para uma barra só de ícones (com nome ao passar o mouse); o estado fica salvo no navegador. Só no computador (a partir de 992 px de largura).
+  - **Ícones fixos:** logo, botão de recolher, lupa, ícones e pílula ficam no mesmo eixo, no centro da barra de 88 px, e **não se mexem durante a animação**. Recolher só fecha a "cortina" dos textos, que somem rápido enquanto a barra estreita (0,6 s); ao expandir, os textos voltam depois que a barra já abriu um pouco.
+  - O logo e o botão deslizam para a nova posição (em vez de mudar de linha), e a pílula do item ativo acompanha a largura da barra.
+  - Tocar na lupa do menu recolhido expande o menu.
 - **Busca** no menu (atalho `Ctrl + K`), `Enter` abre o primeiro resultado.
-- Painel **"Em destaque"** com alertas calculados dos dados (margem EBITDA, obra atrasada, liquidez).
+- Painel **"Em destaque"** com alertas calculados dos dados (margem EBITDA, obra atrasada, liquidez). O menu não tem bloco de usuário no rodapé.
 - Fica **fixo** na tela enquanto a página rola; em telas pequenas vira uma **gaveta** aberta por um botão (veja a seção 9).
 - As barras de rolagem ficam **invisíveis** e só aparecem ao passar o mouse (ou ao rolar a página).
 
@@ -235,7 +239,7 @@ AC = administração central · S+R+G = seguro, risco e garantia · DF = despesa
 Pensado para **iPhone 11 em diante** (largura de 320 px para cima) e **Android**, em pé ou deitado, e tablets.
 
 - **Área segura:** respeita o notch e a barra inferior do iPhone (`viewport-fit=cover` e `env(safe-area-inset-*)`); a altura usa `dvh`, que acompanha a barra do navegador.
-- **Menu em gaveta:** abre devagar, com os itens entrando em sequência; fecha ao tocar numa opção, tocar fora, apertar `Esc` ou deslizar para a esquerda. Com ele aberto, a página de trás não rola.
+- **Menu em gaveta:** o modo recolhido não vale aqui (a gaveta sempre mostra ícones e nomes). Abre devagar, com os itens entrando em sequência; fecha ao tocar numa opção, tocar fora, apertar `Esc` ou deslizar para a esquerda. Com ele aberto, a página de trás não rola.
 - **Toque:** alvos de pelo menos ~40 px, campos com 16 px (o iOS não dá zoom), efeitos de mouse que "grudavam" desligados e tooltips por toque.
 - **Tabelas:** DRE e BP cabem na tela; a do POC (8 colunas) rola para o lado, com a primeira coluna fixa.
 - **Desempenho:** sem `backdrop-filter` nos cartões, sem filtro de desfoque no fundo, brilho do menu por `transform`, efeito de mouse limitado a um quadro por vez (`requestAnimationFrame`) e barras 3D animadas na GPU. Em testes: troca de métrica de ~30 para ~57 quadros/s e rolagem sem travadas longas.
