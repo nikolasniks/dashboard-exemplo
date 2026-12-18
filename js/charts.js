@@ -20,20 +20,28 @@
 
   /* ---------- montagem responsiva ---------- */
   const observers = new Set();
+  /* Se o gráfico é o corpo direto de um cartão (.card-g), ele ocupa toda a altura que sobra
+     (o cartão estica para acompanhar o vizinho da mesma linha); o valor de `height` vira a altura mínima. */
   function mount(el, draw) {
     if (!el) return;
     if (el._ro) { el._ro.disconnect(); observers.delete(el._ro); }
-    const st = { w: 0 };
+    const minH = el._minH || 0; el._minH = 0;
+    const fill = !!minH && !!el.parentElement && el.parentElement.classList.contains('card-g');
+    if (fill) { el.classList.add('chart-fill'); el.style.setProperty('--min', minH + 'px'); }
+    const st = { w: 0, h: 0 };
     const run = anim => {
       st.w = Math.max(160, el.clientWidth);
-      el.innerHTML = draw(st.w);
+      st.h = fill ? Math.max(minH, el.clientHeight) : 0;
+      el.innerHTML = draw(st.w, st.h);
       el.classList.toggle('no-anim', !anim);
     };
-    run(true);
-    const ro = new ResizeObserver(() => { if (Math.abs(el.clientWidth - st.w) > 3) run(false); });
-    ro.observe(el);
+    const ro = new ResizeObserver(() => { if (Math.abs(el.clientWidth - st.w) > 3 || (fill && Math.abs(el.clientHeight - st.h) > 3)) run(false); });
     el._ro = ro; observers.add(ro);
+    if (fill) requestAnimationFrame(() => { if (el._ro === ro) run(true); });   // espera o layout da linha fechar para medir a altura final
+    else run(true);
+    ro.observe(el);
   }
+  const fillOf = (o, def) => o.fill === false ? 0 : (o.height || def);
   function dispose() { observers.forEach(o => o.disconnect()); observers.clear(); }
 
   /* ---------- matemática ---------- */
@@ -90,17 +98,31 @@
     let x = e.clientX + 16, y = e.clientY + 18;
     if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 16;
     if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 16;
+    x = Math.max(8, Math.min(x, innerWidth - r.width - 8)); y = Math.max(8, y);   // nunca sai da tela (celulares estreitos)
     tipEl.style.transform = `translate(${x}px,${y}px)`;
   }
+  /* mouse: aparece ao passar; toque: aparece ao tocar e some ao tocar fora (ou depois de uns segundos) */
+  let tipTimer;
   document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
     const t = e.target.closest && e.target.closest('[data-tip]');
     if (t) { tipEl.innerHTML = t.getAttribute('data-tip'); tipEl.classList.add('on'); place(e); }
   });
-  document.addEventListener('pointermove', e => { if (tipEl.classList.contains('on')) place(e); });
+  document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && tipEl.classList.contains('on')) place(e); });
   document.addEventListener('pointerout', e => {
+    if (e.pointerType !== 'mouse') return;
     const t = e.target.closest && e.target.closest('[data-tip]');
     if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) tipEl.classList.remove('on');
   });
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    clearTimeout(tipTimer);
+    const t = e.target.closest && e.target.closest('[data-tip]');
+    if (!t) { tipEl.classList.remove('on'); return; }
+    tipEl.innerHTML = t.getAttribute('data-tip'); tipEl.classList.add('on'); place(e);
+    tipTimer = setTimeout(() => tipEl.classList.remove('on'), 3500);
+  }, { passive: true });
+  addEventListener('scroll', () => tipEl.classList.remove('on'), { passive: true });
 
   /* ---------- eixos ---------- */
   function yAxis(P, w, lo, hi, step, Y, fmt) {
@@ -113,7 +135,7 @@
     return s;
   }
   function xLabels(labels, X, y, w) {
-    const every = w < 440 ? 2 : 1;
+    const every = X(1) - X(0) < 26 ? 2 : 1;   // pula rótulos só quando não cabem
     return labels.map((l, i) => (l && i % every === 0) ? `<text x="${X(i)}" y="${y}" class="axis" text-anchor="middle">${esc(l)}</text>` : '').join('');
   }
 
@@ -121,8 +143,9 @@
      ÁREA / LINHAS
      ========================================================================== */
   function area(el, o) {
-    mount(el, w => {
-      const h = o.height || 260, P = { t: 18, r: 18, b: 30, l: o.padL || 46 };
+    el._minH = fillOf(o, 260);
+    mount(el, (w, H) => {
+      const h = H || o.height || 260, P = { t: 18, r: 18, b: 30, l: o.padL || 46 };
       const n = o.labels.length, all = o.series.flatMap(s => s.data);
       let { lo, hi, step } = niceScale(o.min != null ? o.min : Math.min(...all), o.max != null ? o.max : Math.max(...all), 4);
       if (o.zero) lo = Math.min(lo, 0);
@@ -188,8 +211,9 @@
      BARRAS (agrupadas / empilhadas) + linha opcional em eixo secundário
      ========================================================================== */
   function bars(el, o) {
-    mount(el, w => {
-      const h = o.height || 260, P = { t: 22, r: o.line ? 46 : 16, b: 30, l: o.padL || 46 };
+    el._minH = fillOf(o, 260);
+    mount(el, (w, H) => {
+      const h = H || o.height || 260, P = { t: 22, r: o.line ? 46 : 12, b: 30, l: o.padL || 42 };
       const n = o.labels.length, S = o.series, stacked = !!o.stacked;
       let mx = 0, mn = 0;
       for (let i = 0; i < n; i++) {
@@ -201,7 +225,7 @@
       }
       const { lo, hi, step } = niceScale(mn, mx * 1.06 || 1, 4);
       const iw = w - P.l - P.r, ih = h - P.t - P.b;
-      const bw = iw / n, gw = bw * 0.7;
+      const bw = iw / n, gw = bw * 0.78;
       const X = i => P.l + bw * i + bw / 2;
       const Y = v => P.t + (hi - v) / (hi - lo) * ih;
       const vf = o.fmt || (v => Fmt.num(v, 1));
@@ -261,8 +285,9 @@
      CASCATA (waterfall)
      ========================================================================== */
   function waterfall(el, o) {
-    mount(el, w => {
-      const h = o.height || 300, P = { t: 28, r: 10, b: o.bottom || 50, l: 44 };
+    el._minH = fillOf(o, 300);
+    mount(el, (w, H) => {
+      const h = H || o.height || 300, P = { t: 28, r: 8, b: o.bottom || 50, l: 40 };
       let cum = 0;
       const rows = o.items.map(it => {
         let a, b;
@@ -271,7 +296,7 @@
       });
       const mx = Math.max(0, ...rows.map(r => Math.max(r.a, r.b))), mn = Math.min(0, ...rows.map(r => Math.min(r.a, r.b)));
       const { lo, hi, step } = niceScale(mn, mx * 1.08, 4);
-      const n = rows.length, iw = w - P.l - P.r, ih = h - P.t - P.b, bw = iw / n, barW = Math.min(52, bw * 0.62);
+      const n = rows.length, iw = w - P.l - P.r, ih = h - P.t - P.b, bw = iw / n, barW = Math.min(88, bw * 0.7), tight = bw < 70;
       const X = i => P.l + bw * i + bw / 2, Y = v => P.t + (hi - v) / (hi - lo) * ih;
       const vf = o.fmt || (v => Fmt.num(v, 1));
       const idT = uid('wt'), idP = uid('wp'), idN = uid('wn');
@@ -286,7 +311,7 @@
         const txt = r.total ? vf(r.value) : Fmt.signed(r.value, 1);
         const up = r.total || r.value >= 0;
         lab += `<text x="${X(i)}" y="${up ? top - 7 : top + hh + 14}" class="vlab" text-anchor="middle" fill="${r.total ? '#fff' : col}" style="--d:${i * 70 + 500}ms">${txt}</text>`;
-        wrap(r.short || r.label, 9).forEach((ln, k) => { lab += `<text x="${X(i)}" y="${h - P.b + 18 + k * 12}" class="axis" text-anchor="middle">${esc(ln)}</text>`; });
+        wrap(r.short || r.label, 9).forEach((ln, k) => { lab += `<text x="${X(i)}" y="${h - P.b + 18 + k * 12}" class="axis" text-anchor="middle"${tight ? ' style="font-size:10px"' : ''}>${esc(ln)}</text>`; });
       });
       return `<svg class="ch" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${defs}</defs>${yAxis(P, w, lo, hi, step, Y)}${body}${lab}</svg>`;
     });

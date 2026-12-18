@@ -91,6 +91,16 @@
   $('#menuBtn').addEventListener('click', () => document.body.classList.add('sidebar-open'));
   $('#backdrop').addEventListener('click', () => document.body.classList.remove('sidebar-open'));
   nav.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
+  addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('sidebar-open'); });
+  { /* deslizar o menu para a esquerda fecha */
+    let sx = null, sy = 0;
+    const sb = $('#sidebar');
+    sb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    sb.addEventListener('touchend', e => {
+      if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy);
+      if (dx < -60 && dy < 40) document.body.classList.remove('sidebar-open'); sx = null;
+    }, { passive: true });
+  }
 
   /* busca no menu */
   const search = $('#sbSearch');
@@ -179,7 +189,7 @@
     const html = head('Painel executivo', 'Visão Geral ' + d.ano, 'Resultado, caixa, balanço e carteira de obras em um só lugar. Todos os números são demonstrativos.') +
       `<section class="glass hero rise" style="--i:1">
         <div class="hero-top">
-          <div><span class="eyebrow">Gráfico 3D interativo</span><h2 id="heroTitle">Receita líquida mensal</h2><p>Realizado vs. orçado · <span class="pos-t">verde</span> = acima do orçado · <span class="neg-t">vermelho</span> = abaixo</p></div>
+          <div><span class="eyebrow">Gráfico 3D interativo</span><h2 id="heroTitle">Receita líquida mensal</h2><p>Barras: realizado vs. orçado · <span class="pos-t">verde</span> = acima do orçado · <span class="neg-t">vermelho</span> = abaixo</p><p class="hero-note">Linha: acumulado no ano · valores em R$ milhões</p></div>
           <div class="d-flex gap-2 align-items-center flex-wrap">
             <div class="seg" id="heroSeg"><span class="thumb"></span><button class="on" data-mode="receita">Receita</button><button data-mode="ebitda">EBITDA</button><button data-mode="ll">Lucro líquido</button></div>
           </div>
@@ -498,8 +508,10 @@
     if (t) location.hash = '#/' + t.dataset.go;
   });
 
-  /* brilho do vidro + inclinação 3D */
-  document.addEventListener('pointermove', e => {
+  /* brilho do vidro + inclinação 3D (no máximo uma atualização por quadro) */
+  let ptrEv = null, ptrRaf = 0;
+  const ptrApply = () => {
+    ptrRaf = 0; const e = ptrEv; ptrEv = null; if (!e) return;
     const gl = e.target.closest && e.target.closest('.glass');
     if (gl) {
       const r = gl.getBoundingClientRect();
@@ -513,7 +525,8 @@
       t.style.setProperty('--tx', ((.5 - py) * 6).toFixed(2) + 'deg');
       t.classList.add('hot');
     }
-  });
+  };
+  document.addEventListener('pointermove', e => { ptrEv = { target: e.target, clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType }; if (!ptrRaf) ptrRaf = requestAnimationFrame(ptrApply); }, { passive: true });
   document.addEventListener('pointerout', e => {
     const t = e.target.closest && e.target.closest('.tilt');
     if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) { t.classList.remove('hot'); t.style.setProperty('--tx', '0deg'); t.style.setProperty('--ty', '0deg'); }
