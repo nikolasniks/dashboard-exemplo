@@ -34,7 +34,7 @@
 
   const H = {
     scene: null, stage: null, stats: null, raf: 0, bars: [], wall: null,
-    mode: 'receita', data: null, base: { rx: 58, rz: -32 }, cur: { rx: 58, rz: -32 }, par: { x: 0, y: 0 }, drag: null, tween: 0, off: [],
+    mode: 'receita', data: null, base: { rx: 60, rz: -6 }, cur: { rx: 60, rz: -6 }, par: { x: 0, y: 0 }, drag: null, tween: 0, off: [],
 
     init(scene, stats, data) {
       this.destroy();
@@ -77,7 +77,7 @@
 
     fit() {
       if (!this.scene) return;
-      const f = clamp(this.scene.clientWidth / 800, .42, 1.12);
+      const f = clamp(this.scene.clientWidth / 720, .42, 1.2);
       this.stage.style.setProperty('--fit', f.toFixed(3));
     },
 
