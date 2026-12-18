@@ -360,9 +360,9 @@ body.dragging .ctip { display: none; }
 .backwall svg { position: absolute; inset: 0; overflow: visible; }
 .bb { position: absolute; left: 0; top: 0; transform-style: preserve-3d; pointer-events: none;
   transform: translate3d(var(--x), var(--y), var(--z)) rotateZ(calc(var(--rz, 0deg) * -1)) rotateX(calc(var(--rx, 60deg) * -1)); }
-.bb span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 600 11px 'Inter'; color: rgba(236, 250, 242, .92); text-shadow: 0 2px 10px rgba(0, 0, 0, .7); }
-.bb.m span { font-weight: 500; font-size: 10.5px; color: var(--muted); }
-.bb.v span { font: 700 11px 'Space Grotesk'; padding: 2px 7px; border-radius: 8px; background: rgba(4, 22, 15, .55); border: 1px solid rgba(255, 255, 255, .16); }
+.bb span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 600 calc(11px * var(--ls, 1)) 'Inter'; color: rgba(236, 250, 242, .92); text-shadow: 0 2px 10px rgba(0, 0, 0, .7); }
+.bb.m span { font-weight: 500; font-size: calc(10.5px * var(--ls, 1)); color: var(--muted); }
+.bb.v span { font: 700 calc(11px * var(--ls, 1)) 'Space Grotesk'; padding: 2px calc(7px - (var(--ls, 1) - 1) * 3px); border-radius: 8px; background: rgba(4, 22, 15, .55); border: 1px solid rgba(255, 255, 255, .16); }
 
 /* ==========================================================================
    Peças específicas das views

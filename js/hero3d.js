@@ -76,6 +76,7 @@
       this.bind();
       scene.style.height = this.geo.S + 'px';
       stage.style.setProperty('--fit', this.geo.f.toFixed(3));
+      stage.style.setProperty('--ls', this.geo.ls.toFixed(3));
       void stage.offsetWidth;            // fixa o estado inicial (barras zeradas) antes de animar
       this.setData(data, this.mode, true);
       this.loop();
@@ -85,20 +86,21 @@
     calc() {
       const sw = this.scene.clientWidth;
       if (sw <= 720) {
-        /* celular: em vez de só encolher o gráfico de 640 px (ficava miúdo), o piso fica mais estreito
-           (440 px aos 360 px de tela) e a escala sobe; barras mais altas, profundidade menor.
-           Em 720 px chega exatamente nos valores de antes (sem salto). */
+        /* celular: mesma vista do desktop (barras finas), só um pouco maior que o simples encolhimento:
+           o piso passa de 600 px (tela de 360) a 640 px (720) e a escala sobe até 1. Como a escala deixa
+           os textos miúdos, os números e os meses crescem por --ls (tamanho aparente ~10,4 px).
+           Em 720 px chega exatamente nos valores do desktop (sem salto). */
         const t = clamp((sw - 360) / 360, 0, 1);
-        const w = 440 + t * 200, d = Math.round(230 + t * 70), wh = Math.round(240 + t * 10);
-        const f = clamp(sw / (w + 40), .6, 1);
+        const w = 600 + t * 40, d = Math.round(280 + t * 20), wh = Math.round(240 + t * 10);
+        const f = clamp(sw / (w + 36), .4, 1);
         const c = Math.round(70 + f * (.25 * d + .866 * wh));
-        return { W: Math.round(w), D: d, WH: wh, MAXH: Math.round(215 - t * 30), BW: Math.round(w / N * .46), f, c, S: Math.round(c + f * .25 * d + 90) };
+        return { W: Math.round(w), D: d, WH: wh, MAXH: Math.round(170 + t * 15), BW: Math.round(w / N * .46), f, ls: clamp(10.4 / (11 * f), 1, 1.75), c, S: Math.round(c + f * .25 * d + 90) };
       }
       const f = 1;
       const w = Math.min(sw - 90, 1300), k = (w - 640) / 660;
       const d = Math.round(300 + k * 110), wh = Math.round(250 + k * 70);
       const c = Math.round(70 + f * (.25 * d + .866 * wh));   // centro do piso: a parede de vidro nunca invade o título
-      return { W: Math.round(w), D: d, WH: wh, MAXH: Math.round(185 + k * 60), BW: Math.round(w / N * .46), f, c, S: Math.round(c + f * .25 * d + 90) };
+      return { W: Math.round(w), D: d, WH: wh, MAXH: Math.round(185 + k * 60), BW: Math.round(w / N * .46), f, ls: 1, c, S: Math.round(c + f * .25 * d + 90) };
     },
     applyGeo(g) { W = g.W; D = g.D; WH = g.WH; MAXH = g.MAXH; BW = g.BW; },
 
@@ -175,7 +177,7 @@
       let ticks = '';
       for (let k = 0; k <= 3; k++) {
         const v = mn + (mx - mn) * k / 3, y = Y(v);
-        ticks += `<line x1="${P.l - 4}" x2="${w - P.r}" y1="${y}" y2="${y}" stroke="rgba(216,243,220,.42)" stroke-width="1.4" stroke-dasharray="7 7" style="filter:drop-shadow(0 0 4px rgba(149,213,178,.45))"/><text x="${P.l - 12}" y="${y + 4}" class="axis" text-anchor="end" style="fill:rgba(216,243,220,.8);font-weight:600">${Fmt.num(v, 0)}</text>`;
+        ticks += `<line x1="${P.l - 4}" x2="${w - P.r}" y1="${y}" y2="${y}" stroke="rgba(216,243,220,.42)" stroke-width="1.4" stroke-dasharray="7 7" style="filter:drop-shadow(0 0 4px rgba(149,213,178,.45))"/><text x="${P.l - 12}" y="${y + 4}" class="axis" text-anchor="end" style="fill:rgba(216,243,220,.8);font-weight:600;font-size:calc(11px * var(--ls, 1))">${Fmt.num(v, 0)}</text>`;
       }
       this.wall.innerHTML = `<svg class="ch" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8F3DC" stop-opacity=".5"/><stop offset="1" stop-color="#2FA58A" stop-opacity="0"/></linearGradient></defs>` +
         `${ticks}` +
