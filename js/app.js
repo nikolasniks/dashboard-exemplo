@@ -145,9 +145,14 @@
   /* ==========================================================================
      Pequenos construtores de HTML
      ========================================================================== */
+  /* A seta acompanha a cor: verde = favorável (seta para cima), vermelho = desfavorável (seta para baixo).
+     Itens em que subir é ruim (inv, ex.: passivo) ficam vermelhos com a seta para baixo; o movimento real
+     (ex.: +12,4%) aparece no tooltip. Sem julgamento (neutro) a seta segue o sinal da variação. */
   function chip(delta, inv, suffix) {
-    const good = inv ? delta <= 0 : delta >= 0;
-    return `<span class="chip ${Math.abs(delta) < 0.05 ? 'flat' : good ? 'up' : 'down'}"><svg class="${delta < 0 ? 'rot' : ''}" viewBox="0 0 24 24">${arrow}</svg>${Fmt.num(Math.abs(delta), 1)}${suffix || '%'}</span>`;
+    const flat = Math.abs(delta) < 0.05, good = inv ? delta <= 0 : delta >= 0, down = flat ? delta < 0 : !good;
+    const col = good ? Charts.C.pos : Charts.C.neg, suf = suffix || '%';
+    const tip = flat ? '' : ` data-tip="${Charts.tip('Variação', Charts.tipRow(col, 'Mudança', Fmt.signed(delta, 1) + suf) + Charts.tipRow(col, 'Efeito', good ? 'Favorável' : 'Desfavorável'))}"`;
+    return `<span class="chip ${flat ? 'flat' : good ? 'up' : 'down'}"${tip}><svg class="${down ? 'rot' : ''}" viewBox="0 0 24 24">${arrow}</svg>${Fmt.num(Math.abs(delta), 1)}${suf}</span>`;
   }
   function kpi(o) {
     const id = 'sp' + (++kid);

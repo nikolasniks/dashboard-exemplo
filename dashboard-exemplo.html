@@ -417,9 +417,16 @@ body.dragging .ctip { display: none; }
   .sidebar { -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); } /* aqui o menu fica sobre o conteúdo */
   .app { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); gap: 14px; }
   html:has(body.sidebar-open) { overflow: hidden; }   /* com o menu aberto a página de trás não rola */
-  .sidebar { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); height: auto; transform: translateX(calc(-100% - 40px)); transition: transform .6s cubic-bezier(.7, 0, .2, 1); width: min(300px, calc(100vw - 24px)) !important; animation: none; overscroll-behavior: contain; }
-  .sidebar-open .sidebar { transform: none; }
+  .sidebar { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); height: auto; transform: translateX(calc(-100% - 40px)); transition: transform .55s cubic-bezier(.4, 0, .2, 1); width: min(300px, calc(100vw - 24px)) !important; animation: none; overscroll-behavior: contain; }
+  /* gaveta do celular: abre devagar e desacelerando (sem "disparar"), os itens entram em sequência */
+  .sidebar-open .sidebar { transform: none; transition: transform .85s cubic-bezier(.22, 1, .36, 1); }
+  .backdrop { transition: opacity .6s ease; }
   .sidebar-open .backdrop { opacity: 1; pointer-events: auto; }
+  .sb-item { animation: none; opacity: 0; transform: translateX(-18px);
+    transition: opacity .35s ease, transform .45s cubic-bezier(.4, 0, .2, 1), color .3s, background .3s; }
+  .sidebar-open .sb-item { opacity: 1; transform: none;
+    transition: opacity .6s ease calc(.22s + var(--i, 0) * 55ms), transform .8s cubic-bezier(.22, 1, .36, 1) calc(.22s + var(--i, 0) * 55ms), color .3s, background .3s; }
+  .sb-pill { transition: transform .8s cubic-bezier(.22, 1, .36, 1), height .6s cubic-bezier(.22, 1, .36, 1), opacity .3s; }
   .menu-btn { display: inline-flex; }
   .sb-toggle { display: none; }
   .collapsed .brand, .collapsed .sb-item .lbl, .collapsed .sb-item .sub, .collapsed .sb-search input, .collapsed .sb-user .who { opacity: 1; width: auto; flex: 1; transform: none; pointer-events: auto; }
@@ -1558,9 +1565,14 @@ button, a, .seg, .sb-item, .spot, [data-go] { touch-action: manipulation; }
   /* ==========================================================================
      Pequenos construtores de HTML
      ========================================================================== */
+  /* A seta acompanha a cor: verde = favorável (seta para cima), vermelho = desfavorável (seta para baixo).
+     Itens em que subir é ruim (inv, ex.: passivo) ficam vermelhos com a seta para baixo; o movimento real
+     (ex.: +12,4%) aparece no tooltip. Sem julgamento (neutro) a seta segue o sinal da variação. */
   function chip(delta, inv, suffix) {
-    const good = inv ? delta <= 0 : delta >= 0;
-    return `<span class="chip ${Math.abs(delta) < 0.05 ? 'flat' : good ? 'up' : 'down'}"><svg class="${delta < 0 ? 'rot' : ''}" viewBox="0 0 24 24">${arrow}</svg>${Fmt.num(Math.abs(delta), 1)}${suffix || '%'}</span>`;
+    const flat = Math.abs(delta) < 0.05, good = inv ? delta <= 0 : delta >= 0, down = flat ? delta < 0 : !good;
+    const col = good ? Charts.C.pos : Charts.C.neg, suf = suffix || '%';
+    const tip = flat ? '' : ` data-tip="${Charts.tip('Variação', Charts.tipRow(col, 'Mudança', Fmt.signed(delta, 1) + suf) + Charts.tipRow(col, 'Efeito', good ? 'Favorável' : 'Desfavorável'))}"`;
+    return `<span class="chip ${flat ? 'flat' : good ? 'up' : 'down'}"${tip}><svg class="${down ? 'rot' : ''}" viewBox="0 0 24 24">${arrow}</svg>${Fmt.num(Math.abs(delta), 1)}${suf}</span>`;
   }
   function kpi(o) {
     const id = 'sp' + (++kid);
