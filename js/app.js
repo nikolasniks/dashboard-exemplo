@@ -72,7 +72,7 @@
     if (animate) { pill.classList.remove('squish'); void pill.offsetWidth; pill.classList.add('squish'); }
   }
   function syncPill(ms) {                       // acompanha o menu enquanto ele anima (recolher/expandir)
-    pill.style.transition = 'none';
+    pill.style.transition = 'right .6s cubic-bezier(.65, 0, .35, 1), opacity .3s';   // o translateY é recalculado a cada quadro
     const t0 = performance.now();
     const f = t => { placePill(false); if (t - t0 < ms) requestAnimationFrame(f); else pill.style.transition = ''; };
     requestAnimationFrame(f);
@@ -88,6 +88,7 @@
     syncPill(800);
   });
   if (localStorage.getItem('aurora.sb') === '1') appEl.classList.add('collapsed');
+  $('.sb-search').addEventListener('click', () => { if (appEl.classList.contains('collapsed') && matchMedia('(min-width: 992px)').matches) $('#sbToggle').click(); });   // tocar na lupa do menu recolhido expande
   $('#menuBtn').addEventListener('click', () => document.body.classList.add('sidebar-open'));
   $('#backdrop').addEventListener('click', () => document.body.classList.remove('sidebar-open'));
   nav.addEventListener('click', () => document.body.classList.remove('sidebar-open'));

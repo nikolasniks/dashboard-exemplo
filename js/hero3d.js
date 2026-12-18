@@ -84,8 +84,18 @@
     /* o piso ocupa a largura do cartão (até 1300px); em telas estreitas mantém 640px e reduz a escala */
     calc() {
       const sw = this.scene.clientWidth;
-      const f = clamp(sw / 720, .42, 1);
-      const w = sw > 720 ? Math.min(sw - 90, 1300) : 640, k = (w - 640) / 660;
+      if (sw <= 720) {
+        /* celular: em vez de só encolher o gráfico de 640 px (ficava miúdo), o piso fica mais estreito
+           (440 px aos 360 px de tela) e a escala sobe; barras mais altas, profundidade menor.
+           Em 720 px chega exatamente nos valores de antes (sem salto). */
+        const t = clamp((sw - 360) / 360, 0, 1);
+        const w = 440 + t * 200, d = Math.round(230 + t * 70), wh = Math.round(240 + t * 10);
+        const f = clamp(sw / (w + 40), .6, 1);
+        const c = Math.round(70 + f * (.25 * d + .866 * wh));
+        return { W: Math.round(w), D: d, WH: wh, MAXH: Math.round(215 - t * 30), BW: Math.round(w / N * .46), f, c, S: Math.round(c + f * .25 * d + 90) };
+      }
+      const f = 1;
+      const w = Math.min(sw - 90, 1300), k = (w - 640) / 660;
       const d = Math.round(300 + k * 110), wh = Math.round(250 + k * 70);
       const c = Math.round(70 + f * (.25 * d + .866 * wh));   // centro do piso: a parede de vidro nunca invade o título
       return { W: Math.round(w), D: d, WH: wh, MAXH: Math.round(185 + k * 60), BW: Math.round(w / N * .46), f, c, S: Math.round(c + f * .25 * d + 90) };
