@@ -4,6 +4,8 @@ Dashboard financeiro feito em **HTML, CSS e JavaScript puro**, com visual de vid
 paleta **Mint Luxe**, um **gráfico 3D** na tela inicial e gráficos em **SVG animados**.
 Todos os números são **fictícios** (demonstrativos).
 
+**Ver online:** https://nikolasniks.github.io/dashboard-exemplo/ (funciona no celular e no PC, sem instalar nada)
+
 > Ideia de evolução: começar como página HTML e, no futuro, virar app. Por isso os dados ficam isolados
 > em um único arquivo e a lógica de gráficos não depende de nenhuma biblioteca externa.
 
@@ -19,8 +21,9 @@ Todos os números são **fictícios** (demonstrativos).
 6. [Cores e significado](#6-cores-e-significado)
 7. [Menu lateral](#7-menu-lateral)
 8. [Dados demonstrativos](#8-dados-demonstrativos)
-9. [Estrutura de arquivos](#9-estrutura-de-arquivos)
-10. [Como evoluir para app](#10-como-evoluir-para-app)
+9. [Celular e desempenho](#9-celular-e-desempenho)
+10. [Estrutura de arquivos](#10-estrutura-de-arquivos)
+11. [Como evoluir para app](#11-como-evoluir-para-app)
 
 ---
 
@@ -45,13 +48,26 @@ O seletor **Ano** (2024 / 2025) no topo recalcula todas as telas.
 
 ## 2. Como rodar
 
-Não precisa instalar nada além do Python (ou qualquer servidor de arquivos estáticos).
+**Online (mais simples):** https://nikolasniks.github.io/dashboard-exemplo/ — publicado pelo GitHub Pages
+a partir da branch `main`; cada `push` atualiza o site em 1 a 2 minutos.
+
+**No seu computador:** não precisa instalar nada além do Python (ou qualquer servidor de arquivos estáticos).
 
 ```
 python -m http.server 5173
 ```
 
 Abra **http://localhost:5173/** no navegador.
+
+**Testar no celular pela rede Wi-Fi** (celular e PC na mesma rede): suba o servidor aceitando conexões da rede,
+descubra o IP do PC com `ipconfig` e abra `http://IP-DO-PC:5173/` no celular.
+
+```
+python -m http.server 5173 --bind 0.0.0.0
+```
+
+**Arquivo único:** [`dashboard-exemplo.html`](dashboard-exemplo.html) tem o CSS e o JavaScript embutidos, para
+enviar por WhatsApp, e-mail ou Drive e abrir direto no navegador do celular (no iPhone, prefira o link online).
 
 > As fontes e o Bootstrap vêm de CDN, então é preciso ter internet.
 > Abrir o `index.html` com duplo clique também funciona, mas o servidor local é o caminho recomendado.
@@ -75,8 +91,8 @@ uma biblioteca no futuro sem mexer nas telas.
 
 ### Recursos visuais
 
-- **Vidro:** fundo translúcido com desfoque, borda com degradê, brilho que acompanha o cursor e leve inclinação 3D nos cartões.
-- **Fundo "aurora":** manchas de cor desfocadas que se movem devagar.
+- **Vidro:** fundo translúcido, borda com degradê, brilho que acompanha o cursor e leve inclinação 3D nos cartões. O desfoque real (`backdrop-filter`) ficou só no menu em gaveta do celular, no dropdown e no tooltip, porque em muitos cartões ao mesmo tempo pesa demais.
+- **Fundo "aurora":** manchas de cor que se movem devagar (gradientes, sem filtro de desfoque).
 - **Animações de entrada:** cartões sobem em sequência, barras crescem, linhas se desenham, roscas e medidores varrem o arco e os números contam até o valor final.
 - **Acessibilidade:** respeita a preferência do sistema por *menos movimento* (`prefers-reduced-motion`).
 
@@ -85,7 +101,7 @@ uma biblioteca no futuro sem mexer nas telas.
 ## 4. Gráficos
 
 Todos ficam em [`js/charts.js`](js/charts.js) e são acessados por `Charts.nome(elemento, opções)`.
-Eles se **redesenham sozinhos** quando a largura do cartão muda e mostram **tooltip** ao passar o mouse.
+Eles se **redesenham sozinhos** quando o tamanho do cartão muda, **ocupam a altura disponível do cartão** (com altura mínima) e mostram **tooltip** ao passar o mouse ou, no celular, **ao tocar**.
 
 | Gráfico | Função | Onde aparece | Como é usado |
 |---|---|---|---|
@@ -116,7 +132,19 @@ Eles se **redesenham sozinhos** quando a largura do cartão muda e mostram **too
 - Cada função monta uma **string SVG** e coloca no elemento; o CSS faz a animação (`stroke-dashoffset` para linhas, `scaleY` para barras, `stroke-dasharray` para roscas e medidores).
 - Linhas suaves usam **interpolação monotônica cúbica**, que não "estoura" além dos valores reais.
 - Os eixos usam uma escala "bonita" (`niceScale`) que arredonda para números fáceis de ler.
-- O tooltip é único para a página: qualquer elemento com `data-tip` mostra seu conteúdo.
+- O tooltip é único para a página: qualquer elemento com `data-tip` mostra seu conteúdo. Fica sempre dentro da tela; no toque, aparece ao tocar e some após alguns segundos ou ao tocar fora.
+
+### Indicadores (setas e cores)
+
+Os chips dos cartões e das tabelas seguem uma regra única: **seta e cor andam juntas**.
+
+| Chip | Significado |
+|---|---|
+| Verde, seta para cima | Variação **favorável** |
+| Vermelho, seta para baixo | Variação **desfavorável** |
+| Azul | Neutro (só informativo; a seta segue o sinal da variação) |
+
+Em itens em que subir é ruim (ex.: **passivo exigível**), o chip fica vermelho com a seta para baixo; o tooltip mostra a variação real (ex.: "+12,4% · Desfavorável").
 
 ### Exemplo de uso
 
@@ -138,10 +166,12 @@ Está em [`js/hero3d.js`](js/hero3d.js) e usa **só CSS 3D** (sem WebGL nem Thre
 - Cada barra é um **cubo** feito de 5 faces (`div`) posicionadas no espaço com `rotateX`, `rotateY` e `translateZ`.
 - A **barra de vidro colorida** é o realizado; a **barra translúcida** atrás é o orçado.
   **Verde** = bateu o orçado · **vermelho** = ficou abaixo.
-- Uma **parede de vidro** ao fundo mostra o acumulado do ano em linha.
+- Sem parede nem piso: ficam só os **números do eixo**, com **linhas guia tracejadas** flutuando atrás das barras, e a **linha do acumulado** do ano.
+- O título e a explicação ficam **fora** do painel 3D, como cabeçalho normal.
 - Os rótulos de valor e de mês são "placas" que ficam sempre de frente para quem olha.
-- A vista é **fixa** em um ângulo que deixa o 3D evidente (sem girar).
-- Ao passar o mouse numa barra aparece o valor; os botões **Receita / EBITDA / Lucro líquido** trocam a métrica e as barras animam até a nova altura.
+- A vista é **fixa e reta** (sem girar), inclinada só o suficiente para o 3D ficar evidente. O gráfico cresce com a largura do cartão (até 1300 px).
+- Ao passar o mouse (ou tocar) numa barra aparece o valor; os botões **Receita / EBITDA / Lucro líquido** trocam a métrica e as barras animam até a nova altura.
+- **Animação leve:** a altura das barras é animada por `transform: translateZ() scale3d()` com transição CSS, que roda na placa de vídeo, em vez de recalcular a altura a cada quadro em JavaScript.
 
 ---
 
@@ -175,7 +205,7 @@ Para trocar a paleta, edite as variáveis no início de [`css/style.css`](css/st
 - **Recolhe** para uma barra só de ícones (com nome ao passar o mouse); o estado fica salvo no navegador.
 - **Busca** no menu (atalho `Ctrl + K`), `Enter` abre o primeiro resultado.
 - Painel **"Em destaque"** com alertas calculados dos dados (margem EBITDA, obra atrasada, liquidez).
-- Fica **fixo** na tela enquanto a página rola; em telas pequenas abre por um botão.
+- Fica **fixo** na tela enquanto a página rola; em telas pequenas vira uma **gaveta** aberta por um botão (veja a seção 9).
 - As barras de rolagem ficam **invisíveis** e só aparecem ao passar o mouse (ou ao rolar a página).
 
 ---
@@ -200,25 +230,43 @@ AC = administração central · S+R+G = seguro, risco e garantia · DF = despesa
 
 ---
 
-## 9. Estrutura de arquivos
+## 9. Celular e desempenho
+
+Pensado para **iPhone 11 em diante** (largura de 320 px para cima) e **Android**, em pé ou deitado, e tablets.
+
+- **Área segura:** respeita o notch e a barra inferior do iPhone (`viewport-fit=cover` e `env(safe-area-inset-*)`); a altura usa `dvh`, que acompanha a barra do navegador.
+- **Menu em gaveta:** abre devagar, com os itens entrando em sequência; fecha ao tocar numa opção, tocar fora, apertar `Esc` ou deslizar para a esquerda. Com ele aberto, a página de trás não rola.
+- **Toque:** alvos de pelo menos ~40 px, campos com 16 px (o iOS não dá zoom), efeitos de mouse que "grudavam" desligados e tooltips por toque.
+- **Tabelas:** DRE e BP cabem na tela; a do POC (8 colunas) rola para o lado, com a primeira coluna fixa.
+- **Desempenho:** sem `backdrop-filter` nos cartões, sem filtro de desfoque no fundo, brilho do menu por `transform`, efeito de mouse limitado a um quadro por vez (`requestAnimationFrame`) e barras 3D animadas na GPU. Em testes: troca de métrica de ~30 para ~57 quadros/s e rolagem sem travadas longas.
+- **Respeita** `prefers-reduced-motion` (menos movimento).
+
+**Compatibilidade:** testado em simulação de celular no Chromium (320 a 430 px, deitado 844×390 e tablet 768 px), não em aparelhos reais. Recursos que pedem iOS recente: `:has()` e `dvh` (iOS 15.4+) e `@property` (iOS 16.4+); em versões antigas os gráficos mantêm a altura mínima em vez de preencher o cartão e o brilho dos cartões pode ficar mais simples.
+
+---
+
+## 10. Estrutura de arquivos
 
 ```
 dashboard-exemplo/
-├── index.html          Página: menu lateral, topo e área de conteúdo
+├── index.html              Página: menu lateral, topo e área de conteúdo
+├── dashboard-exemplo.html  Mesma página em arquivo único (CSS e JS embutidos), para enviar e testar
 ├── css/
-│   └── style.css       Design system: cores, vidro, animações, 3D e responsivo
+│   └── style.css           Design system: cores, vidro, animações, 3D e responsivo
 └── js/
-    ├── data.js         Dados demonstrativos e formatação pt-BR (Data, Fmt)
-    ├── charts.js       Biblioteca de gráficos SVG (Charts)
-    ├── hero3d.js       Gráfico 3D em CSS (Hero)
-    └── app.js          Menu, rotas por hash e montagem de cada tela
+    ├── data.js             Dados demonstrativos e formatação pt-BR (Data, Fmt)
+    ├── charts.js           Biblioteca de gráficos SVG (Charts)
+    ├── hero3d.js           Gráfico 3D em CSS (Hero)
+    └── app.js              Menu, rotas por hash e montagem de cada tela
 ```
 
 Ordem de carregamento: `data.js` → `charts.js` → `hero3d.js` → `app.js`.
 
+> O `dashboard-exemplo.html` é gerado a partir do `index.html` embutindo o CSS e os 4 scripts. Ao mudar qualquer arquivo, ele precisa ser gerado de novo para não ficar desatualizado.
+
 ---
 
-## 10. Como evoluir para app
+## 11. Como evoluir para app
 
 1. **Dados reais:** troque `Data.get(ano)` em `data.js` por uma chamada à sua API, mantendo o mesmo formato do objeto retornado.
 2. **Novas telas:** adicione uma função em `views` no `app.js` (retorna `{ html, mount() }`) e um item em `NAV`.
