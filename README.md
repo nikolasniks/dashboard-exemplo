@@ -170,7 +170,7 @@ Está em [`js/hero3d.js`](js/hero3d.js) e usa **só CSS 3D** (sem WebGL nem Thre
 - O título e a explicação ficam **fora** do painel 3D, como cabeçalho normal.
 - Os rótulos de valor e de mês são "placas" que ficam sempre de frente para quem olha.
 - A vista é **fixa e reta** (sem girar), inclinada só o suficiente para o 3D ficar evidente. O gráfico cresce com a largura do cartão (até 1300 px).
-  No celular (até 720 px) o piso fica mais estreito e a escala maior, com barras mais altas, em vez de só encolher o gráfico.
+  No celular (até 720 px) a vista é a mesma do desktop (barras finas); o piso vai de 600 a 640 px e a escala sobe até 1, sem salto em 720 px. Como a escala deixaria os textos miúdos, os **valores das barras, os meses e os números do eixo crescem** (cerca de 10 px aparentes, no máximo 1,75x) sem se sobreporem, mesmo em telas de 320 px.
 - Ao passar o mouse (ou tocar) numa barra aparece o valor; os botões **Receita / EBITDA / Lucro líquido** trocam a métrica e as barras animam até a nova altura.
 - **Animação leve:** a altura das barras é animada por `transform: translateZ() scale3d()` com transição CSS, que roda na placa de vídeo, em vez de recalcular a altura a cada quadro em JavaScript.
 
